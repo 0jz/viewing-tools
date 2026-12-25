@@ -597,7 +597,10 @@ def build_text(txbody, ctx, chain, color=None, force=False, scale=1.0, def_size=
 
         para.bef, para.aft = spc(first_kid(pprs, "spcBef")), spc(first_kid(pprs, "spcAft"))
 
-        if has_bullet:
+        empty = not any(lname(r) == "br" or (kid(r, "t") is not None and kid(r, "t").text) for r in runs_el)
+        if has_bullet and empty:
+            pass  # PowerPoint hides bullets on empty paragraphs, and numbering carries on past them
+        elif has_bullet:
             if lname(bu) == "buChar":
                 txt = bu.get("char") or "•"
             else:

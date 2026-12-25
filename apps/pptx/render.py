@@ -12,14 +12,19 @@ from .parser import Deck, Item, LineSpec, Slide, TextBody
 
 ALIGN = {"l": Qt.AlignLeft, "ctr": Qt.AlignHCenter, "r": Qt.AlignRight, "just": Qt.AlignJustify, "dist": Qt.AlignJustify}
 DEFAULT_FONT = "Segoe UI"
+# Office cloud fonts are often missing; Segoe UI is wider than Aptos and wraps lines that should fit
+SUBSTITUTE = {"Aptos": "Calibri", "Aptos Display": "Calibri"}
+TAB_PX = 96.0  # ponytail: PowerPoint's default 1in tab; read defTabSz/tabLst if a deck overrides it
 
 
 # --------------------------------------------------------------------------- text
 def build_doc(body: TextBody, width: float) -> QTextDocument:
     doc = QTextDocument()
     doc.setDocumentMargin(0)
+    doc.setUseDesignMetrics(True)  # whole-pixel glyph widths space letters unevenly and wrap lines early
     opt = QTextOption()
     opt.setWrapMode(QTextOption.WordWrap if body.wrap else QTextOption.NoWrap)
+    opt.setTabStopDistance(TAB_PX)
     doc.setDefaultTextOption(opt)
     cur = QTextCursor(doc)
     first = True
@@ -36,7 +41,8 @@ def build_doc(body: TextBody, width: float) -> QTextDocument:
         elif p.line_px:
             bf.setLineHeight(p.line_px, QTextBlockFormat.FixedHeight.value)
         if p.bullet is not None and left > 0:
-            bf.setTabPositions([QTextOption.Tab(left, QTextOption.LeftTab)])
+            # Qt measures tabs from where the first line starts (margin + indent), not from the box edge
+            bf.setTabPositions([QTextOption.Tab(-p.indent if p.indent < 0 else left, QTextOption.LeftTab)])
         if first:
             cur.setBlockFormat(bf)
             first = False
@@ -45,7 +51,9 @@ def build_doc(body: TextBody, width: float) -> QTextDocument:
 
         def fmt(size, color, font="", bold=False, italic=False, u=False, st=False, caps=False, base=0, sp=0.0):
             cf = QTextCharFormat()
-            f = QFont(font or DEFAULT_FONT)
+            f = QFont()
+            f.setFamilies([x for x in (font, SUBSTITUTE.get(font), DEFAULT_FONT) if x])
+            f.setHintingPreference(QFont.PreferNoHinting)
             f.setPixelSize(max(1, int(round(size * (0.65 if base else 1)))))
             f.setBold(bold)
             f.setItalic(italic)
