@@ -32,9 +32,9 @@ def build_doc(body: TextBody, width: float) -> QTextDocument:
         bf.setTopMargin(0 if first else p.bef)
         bf.setBottomMargin(p.aft)
         if p.line_pct:
-            bf.setLineHeight(p.line_pct, QTextBlockFormat.ProportionalHeight)
+            bf.setLineHeight(p.line_pct, QTextBlockFormat.ProportionalHeight.value)
         elif p.line_px:
-            bf.setLineHeight(p.line_px, QTextBlockFormat.FixedHeight)
+            bf.setLineHeight(p.line_px, QTextBlockFormat.FixedHeight.value)
         if p.bullet is not None and left > 0:
             bf.setTabPositions([QTextOption.Tab(left, QTextOption.LeftTab)])
         if first:
